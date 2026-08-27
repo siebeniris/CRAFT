@@ -761,7 +761,7 @@ class CrossImageAlignedInverter(nn.Module):
         # Optional embedding-space defense applied to the BASE-shaped vector
         # right before the decoder consumes it. Same Defense object is reused
         # across alignment-fit and inversion calls so any cached state
-        # (permutation for shuffle, circulant matrix for WET) is consistent.
+        # (permutation for shuffle) is consistent.
         self.defense = defense
         # When v2, the trained decoder was conditioned on MLP output served
         # as `encoder_outputs` directly (T5 encoder skipped). All decoder

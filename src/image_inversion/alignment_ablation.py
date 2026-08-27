@@ -30,7 +30,7 @@ confidence_mode, init_target_strategy) configurations finishes in minutes
 once the embeddings are loaded.
 
 Output: `${output_dir}/alignment_metrics.csv` (one row per cell), readable
-by `src/plot_results/plot_alignment_results.py`.
+by any downstream plotting helper (not shipped with this repo).
 """
 from __future__ import annotations
 

@@ -249,12 +249,12 @@ def parse_args():
     # attacker is trying to invert is corrupted by the victim's defense.
     parser.add_argument("--defense", type=str, default="none",
                         choices=["none", "gaussian", "dp_gaussian", "lap",
-                                 "pur", "shuffle", "wet"],
+                                 "pur", "shuffle"],
                         help="Embedding-space defense applied to the "
                              "post-W vector before the decoder. 'none' "
                              "disables (default).")
     parser.add_argument("--defense_seed", type=int, default=42,
-                        help="Seed for stateful defenses (shuffle perm, WET T).")
+                        help="Seed for stateful defenses (shuffle perm).")
     parser.add_argument("--defense_noise", type=float, default=0.05,
                         help="Noise level for --defense=gaussian.")
     parser.add_argument("--defense_epsilon", type=float, default=1.0,
@@ -264,10 +264,6 @@ def parse_args():
                         help="Privacy delta for --defense=dp_gaussian.")
     parser.add_argument("--defense_sensitivity", type=float, default=2.0,
                         help="Sensitivity for --defense=dp_gaussian.")
-    parser.add_argument("--defense_wet_k", type=int, default=None,
-                        help="WET active-row dim k (default: dim).")
-    parser.add_argument("--defense_wet_w", type=int, default=None,
-                        help="WET output dim w (default: dim).")
 
     # Skip existing results (handy for resumable sweeps).
     parser.add_argument("--skip_existing", action="store_true",
@@ -330,7 +326,7 @@ def resolve_pipelines(args):
 
 def _peek_alignment_dim(alignment_path):
     """Peek at the saved W to recover its output dim (== BASE embedding dim)
-    so we can construct a stateful Defense (shuffle, WET) before the inverter
+    so we can construct a stateful Defense (shuffle) before the inverter
     is built.
     """
     import torch

@@ -87,14 +87,12 @@ def parse_args():
     # in a sweep script work for both privacy- and utility-side runs.
     parser.add_argument("--defense", type=str, default="none",
                         choices=["none", "gaussian", "dp_gaussian", "lap",
-                                 "pur", "shuffle", "wet"])
+                                 "pur", "shuffle"])
     parser.add_argument("--defense_seed", type=int, default=42)
     parser.add_argument("--defense_noise", type=float, default=0.05)
     parser.add_argument("--defense_epsilon", type=float, default=1.0)
     parser.add_argument("--defense_delta", type=float, default=1e-5)
     parser.add_argument("--defense_sensitivity", type=float, default=2.0)
-    parser.add_argument("--defense_wet_k", type=int, default=None)
-    parser.add_argument("--defense_wet_w", type=int, default=None)
 
     args = parser.parse_args()
 
@@ -124,10 +122,10 @@ def main():
 
     # Build defense (peek at CLIP joint-dim later if needed for stateful defenses).
     from src.defenses import build_defense_from_cli
-    # For stateful defenses (shuffle, WET) we need the embedding dim. Probe it
+    # For stateful defenses (shuffle) we need the embedding dim. Probe it
     # from the CLIP we're about to load to keep this self-contained.
     defense_dim = None
-    if args.defense in ("shuffle", "wet"):
+    if args.defense == "shuffle":
         from ._embeds import CLIPDefenseEmbedder
         # Lightweight probe — load the model just for embed_dim, discard.
         probe = CLIPDefenseEmbedder(args.image_model, defense=None)

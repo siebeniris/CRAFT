@@ -27,8 +27,8 @@ from pathlib import Path
 from tqdm import tqdm
 
 from diffusers import KandinskyV22Pipeline, KandinskyV22PriorPipeline
-from src.utils.eval_metrics import check_normalization, eval_embeddings
-from src.utils.align_metrics import mapping_X_to_Y_pooled
+from src.eval_metrics import check_normalization, eval_embeddings
+from src.inversion_utils import fit_W_ridge
 
 import logging
 
@@ -74,7 +74,8 @@ def load_attack_embeddings(
     if not shuffled_ids_path.exists():
         raise FileNotFoundError(
             f"Shuffled train IDs not found: {shuffled_ids_path}\n"
-            f"Please run evaluate_ranker_full.py first to generate this file"
+            f"Generate it first, or point --victim_embeds_dir at a canonical\n"
+            f"{{split}}_image_ids.json and use align_and_generate_kandinsky.py."
         )
 
     with open(shuffled_ids_path, 'r') as f:
@@ -386,11 +387,12 @@ def main():
         logger.info(f"Using {alignment_samples} training samples")
         logger.info(f"Regularization λ={args.reg_lambda}")
 
-        X_aligned_train, W = mapping_X_to_Y_pooled(
+        W = fit_W_ridge(
             train_victim_embeds,
             train_attack_embeds,
-            reg_lambda=args.reg_lambda
+            args.reg_lambda,
         )
+        X_aligned_train = train_victim_embeds @ W
 
         # Evaluate alignment quality
         train_cosine, train_mse = eval_embeddings(X_aligned_train, train_attack_embeds)

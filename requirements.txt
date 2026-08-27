@@ -1,0 +1,28 @@
+# Core
+torch
+numpy
+scipy
+tqdm
+
+# Models / training
+transformers
+accelerate
+sentencepiece          # T5 (flan-t5-*) tokenizers
+datasets
+open_clip_torch        # BiomedCLIP and other open_clip-format victims
+diffusers              # Kandinsky 2.2 pipelines (§4.5)
+wandb
+
+# Metrics
+evaluate
+sacrebleu
+rouge_score
+bert_score             # optional: only for rescore_predictions.py
+
+# Data / IO
+Pillow
+requests
+python-dotenv
+
+# Commercial victim encoders (optional — only for --victim cohere)
+cohere

@@ -24,8 +24,7 @@ Metrics added:
 
 Why: BLEU/ROUGE measure n-gram overlap which can reward lexically-aligned
 but semantically-poorer candidates over content-correct ones. BERTScore +
-CIDEr + CLIPScore give a semantic perspective. See docs/TODO.md for the
-motivating observation.
+CIDEr + CLIPScore give a semantic perspective.
 
 Usage:
   python -m src.image_inversion.rescore_predictions \\

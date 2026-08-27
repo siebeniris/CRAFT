@@ -5,7 +5,7 @@ a `coco_url` field) and the canonical ID order from
 data/coco2014captions/{split}_image_ids.json (so we only download what we
 actually use). Writes JPEGs into a FLAT directory (data/coco2014captions/images/)
 named `{image_id}.jpg` — same convention as the rest of this repo's tooling
-(extract_victim_embeddings.py, ImageTextDataset).
+(extract_embeds.py, ImageTextDataset).
 
 Behavior:
     - Skip files that already exist on disk.

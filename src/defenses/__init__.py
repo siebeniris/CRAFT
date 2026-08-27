@@ -1,7 +1,7 @@
 """Modular embedding defenses for the inversion-attack evaluation pipeline.
 
 Each defense takes a (N, D) tensor and returns a defended (N, D) tensor.
-Stateful defenses (shuffle, WET) cache state on the Defense object so the
+Stateful defenses (shuffle) cache state on the Defense object so the
 same transform is reused across alignment-fit and inversion calls.
 
 Usage in the eval pipeline:
@@ -16,8 +16,8 @@ Usage in the eval pipeline:
 The Defense object is constructed once per run and passed into the inverter
 (see CrossImageAlignedInverter / AlignedDecoderInverter); it is then applied
 to the embedding right before the decoder consumes it. Stateful defenses
-(shuffle, WET) initialize their cached state in `from_args` so the same
-permutation / circulant matrix is applied every call.
+(shuffle) initialize their cached state in `from_args` so the same
+permutation is applied every call.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ import torch
 
 from .gaussian_noise import dp_guassian_embeddings, insert_gaussian_noise
 from .ldp import LapMech, PurMech
-from .WET import get_transformation_matrix_cyclic, transform_X
 
 
 DEFENSE_NAMES = (
@@ -38,7 +37,6 @@ DEFENSE_NAMES = (
     "lap",
     "pur",
     "shuffle",
-    "wet",
 )
 
 
@@ -46,8 +44,8 @@ class Defense:
     """Stateful embedding-space defense.
 
     Build via ``Defense.from_args(name, dim, **params)`` so any one-shot
-    state (a permutation for ``shuffle``; a circulant matrix for ``wet``)
-    is initialized once and reused every time ``apply`` is called.
+    state (a permutation for ``shuffle``) is initialized once and reused
+    every time ``apply`` is called.
 
     Parameters per defense:
       - ``none``                            : (no params)
@@ -58,8 +56,6 @@ class Defense:
       - ``lap``         epsilon=1.0         : Laplace LDP on the unit sphere
       - ``pur``         epsilon=1.0         : PurMech LDP for directional data
       - ``shuffle``     (uses seed)         : fixed permutation of dims, L2-normalize
-      - ``wet``         k=dim, w=dim        : Watermarking via Embedding Transformation
-                                              (Shetty et al. 2024) circulant T
     """
 
     def __init__(self, name: str, params: Optional[dict] = None,
@@ -88,13 +84,6 @@ class Defense:
                 raise ValueError("shuffle defense requires `dim` to initialize the permutation")
             g = torch.Generator().manual_seed(self.seed)
             self.state["perm"] = torch.randperm(self.dim, generator=g)
-        elif self.name == "wet":
-            if self.dim is None:
-                raise ValueError("wet defense requires `dim` to build the transform matrix")
-            n = self.dim
-            k = self.params.get("k", n)
-            w = self.params.get("w", n)
-            self.state["T"] = get_transformation_matrix_cyclic(w, n, k)
 
     def __repr__(self):
         return (f"Defense(name={self.name!r}, dim={self.dim}, "
@@ -132,9 +121,6 @@ class Defense:
             perm = self.state["perm"].to(emb.device)
             shuffled = emb[:, perm]
             out = shuffled / torch.norm(shuffled, p=2, dim=1, keepdim=True)
-        elif self.name == "wet":
-            T = self.state["T"].to(emb.device, dtype=emb.dtype)
-            out = transform_X(emb, T)
         else:
             raise RuntimeError(f"defense {self.name!r} not implemented")
 
@@ -146,7 +132,7 @@ def build_defense_from_cli(args, dim: Optional[int]) -> Optional[Defense]:
 
     Looks for the following attributes on `args`:
       defense, defense_seed, defense_noise, defense_epsilon, defense_delta,
-      defense_sensitivity, defense_wet_k, defense_wet_w
+      defense_sensitivity
     """
     name = getattr(args, "defense", None) or "none"
     if name == "none":
@@ -161,9 +147,4 @@ def build_defense_from_cli(args, dim: Optional[int]) -> Optional[Defense]:
         params["sensitivity"] = float(getattr(args, "defense_sensitivity", 2.0))
     elif name in ("lap", "pur"):
         params["epsilon"] = float(getattr(args, "defense_epsilon", 1.0))
-    elif name == "wet":
-        if getattr(args, "defense_wet_k", None) is not None:
-            params["k"] = int(args.defense_wet_k)
-        if getattr(args, "defense_wet_w", None) is not None:
-            params["w"] = int(args.defense_wet_w)
     return Defense.from_args(name, dim=dim, seed=seed, **params)
